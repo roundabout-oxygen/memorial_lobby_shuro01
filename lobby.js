@@ -1,10 +1,10 @@
 // シュロ メモリアルロビー（Web 版）
-// Version: v1.0.3 (v1.0.3: bgm.m4a が無い・再生できない場合も流れを止めない（play() の失敗を握りつぶす）、クレジットへのリンクの表示切り替え / v1.0.2: BGM 音量 60%、羽織の表示切り替え（フェード・選択を保存） / v1.0.1: v1.0.1: 動きの量を待機モーションの範囲内に抑える。目線は自前で駆動し顔の振れを小さく、撫での体の揺れを減らす)
+// Version: v1.1.1 (v1.1.1: タップで水色の波紋。つつきの表情は A＞＜・Cむくれ・Dむー からランダム、「ぎゃっ」は長押しではなく 5 回以上の連打で / v1.1.0: ほっぺをつつくとへこんで「＞＜」、連打・長押しで「ぎゃっ」。POKE_ENABLED=false で外せる / v1.0.3: bgm.m4a が無い・再生できない場合も流れを止めない（play() の失敗を握りつぶす）、クレジットへのリンクの表示切り替え / v1.0.2: BGM 音量 60%、羽織の表示切り替え（フェード・選択を保存） / v1.0.1: v1.0.1: 動きの量を待機モーションの範囲内に抑える。目線は自前で駆動し顔の振れを小さく、撫での体の揺れを減らす)
 // カットイン動画 → ロビー（85%→100% ズームアウト）。頭を撫でると目を閉じて顔が揺れ、
 // それ以外をドラッグすると青い線が出て目線が指を追う。
 import { P2LPlayer } from "./p2l.js";
 
-const VERSION = "v1.0.3";
+const VERSION = "v1.1.1";
 const BGM_VOLUME = 0.6;                // BGM（カットイン動画の音も）の音量
 const HAORI_MESHES = ["ArtMeshTopwear", "ArtMeshTopwear3"];  // 羽織・手前 / 羽織・後ろ
 const HAORI_FADE = 0.35;               // 羽織の出し入れの秒数
@@ -15,11 +15,21 @@ const GAZE_EYE = { x: 0.9, y: 0.75 };  // 目玉の動き
 const PAT_SWAY_MAX = 6;                // 撫で時の首かしげ（度）
 const PAT_BODY = 0.1;                  // 撫で時の体の揺れ（首かしげに対する比）
 const BLINK = 1, BREATH = 2, LOOK = 4;
+// ほっぺつつき（false にすると追加前の動きに戻る。モデル側の差分は使われないだけ）
+const POKE_ENABLED = true;
+const POKE_TAPS_GYA = 5;               // 続けてこの回数つつくと「ぎゃっ」（長押しではならない）
+const POKE_TAP_GAP = 1.0;              // 前のタップからこの秒数以内なら連打として数える
+const POKE_REACT_SEC = 1.1;            // 指を離してから表情を戻し始めるまで（秒）
 
 // リグ座標（2336x1912, 上 160px はヘイロー用の余白）
 const HEAD = { x: 1298, y: 430, rx: 330, ry: 210 };   // 撫で判定の楕円（頭頂〜前髪）
 const FACE = { x: 1290, y: 712 };                     // 目線の基準点
 const GAZE_RANGE = { x: 760, y: 560 };                // この距離で目線が端まで振れる
+// ほっぺの判定（L = キャラの左 = 画面右）。lean はつつかれた時に顔が逃げる向き
+const CHEEKS = {
+  L: { x: 1408, y: 722, rx: 80, ry: 74, lean: -1 },
+  R: { x: 1180, y: 798, rx: 84, ry: 70, lean: 1 },
+};
 
 const LOBBY_ZOOM = 1 / 0.85, ZOOM_SEC = 1.3, LOBBY_FACE = [0.55, 0.40];
 const BGM_AFTER_CUTIN = 10.8;                         // カットイン動画の長さ＝BGM の続きの位置
@@ -54,6 +64,16 @@ let time = 0;
 const gaze = { tx: 0, ty: 0, x: 0, y: 0 };
 const pat = { active: false, amount: 0, px: HEAD.x, sway: 0, vel: 0, lastX: HEAD.x, energy: 0 };
 let drag = null;               // { id, trail: [{x, y, t}] }
+// ほっぺつつき: dent=へこみ（ばね）, expr=表情の強さ, level 1=通常（variant の表情） 2=ぎゃっ
+// variant A=＞＜つつかれ C=＞＜むくれ D=むー（目は開けたまま）
+const POKE_VARIANTS = {
+  A: { closed: true, style: 2, mouth: 1, cheek: 0.7, brow: 0, z: 4, x: 2, eye: 0 },
+  C: { closed: true, style: 2, mouth: 2, cheek: 0.65, brow: 0, z: 4, x: 2, eye: 0 },
+  D: { closed: false, style: 0, mouth: 2, cheek: 0.6, brow: -0.5, z: 3, x: 1.5, eye: -0.6 },
+};
+const poke = { id: null, side: "L", pressed: false, pressT: 0, taps: 0, lastTap: -9, until: -1, level: 1, expr: 0,
+               variant: "A",
+               dent: { L: 0, R: 0 }, vel: { L: 0, R: 0 } };
 const haori = { on: localStorage.getItem("shuro.haori") !== "off", alpha: 1, meshes: new Set() };
 let behaviorFlags = BLINK | BREATH | LOOK;  // 読み込み後 BLINK | BREATH に切り替える（目線は自前）
 
@@ -171,9 +191,53 @@ function drive(dt) {
     p.setParameter("ParamEyeBallX", GAZE_EYE.x * gaze.x);
     p.setParameter("ParamEyeBallY", GAZE_EYE.y * gaze.y);
   }
+  if (POKE_ENABLED) drivePoke(dt, a);
+}
+
+// ほっぺつつき：へこみのばね、つつかれた表情、顔を少し逃がす
+function drivePoke(dt, patAmount) {
+  const p = player;
+  const reacting = poke.pressed || time < poke.until;
+  poke.expr = approach(poke.expr, reacting ? 1 : 0, reacting ? 16 : 5, dt);
+  for (const s of ["L", "R"]) {
+    const target = poke.pressed && poke.side === s ? 1 : 0;
+    poke.vel[s] += (target - poke.dent[s]) * 520 * dt;   // ぷるんと戻る（少し行き過ぎてから止まる）
+    poke.vel[s] *= Math.exp(-15 * dt);
+    poke.dent[s] = clamp(poke.dent[s] + poke.vel[s] * dt, -0.25, 1.15);
+    p.setParameter(`ParamCheekPoke${s}`, clamp(poke.dent[s], 0, 1));
+  }
+  const e = poke.expr * (1 - patAmount);
+  if (e < 0.02) { poke.level = poke.pressed ? poke.level : 1; return; }
+  setBehaviors(BREATH);
+  const gya = poke.level === 2, on = e > 0.3;
+  const v = gya ? { closed: true, style: 3, mouth: 3, cheek: 0.5, brow: 0, z: 6, x: 3, eye: 0 }
+                : POKE_VARIANTS[poke.variant];
+  const closed = v.closed ? clamp(e * 1.6, 0, 1) : 0;
+  p.setParameter("ParamEyeLOpen", 1 - closed);
+  p.setParameter("ParamEyeROpen", 1 - closed);
+  p.setParameter("ParamEyeCloseStyle", on ? v.style : 0);
+  p.setParameter("ParamMouthVariant", on ? v.mouth : 0);
+  p.setParameter("ParamMouthForm", 0);
+  p.setParameter("ParamCheek", v.cheek * e);
+  p.setParameter("ParamCheek2", gya ? 0.6 * e : 0);
+  p.setParameter("ParamBrowLAngle", v.brow * e);
+  p.setParameter("ParamBrowRAngle", v.brow * e);
+  const lean = CHEEKS[poke.side].lean * e;
+  p.setParameter("ParamAngleZ", v.z * lean);
+  p.setParameter("ParamAngleX", GAZE_ANGLE.x * gaze.x * (1 - e) + v.x * lean);
+  p.setParameter("ParamEyeBallX", v.eye * lean);
+  p.setParameter("ParamEyeBallY", 0);
 }
 
 // ---------------------------------------------------------------- 入力
+function inCheek([x, y]) {
+  for (const [s, c] of Object.entries(CHEEKS)) {
+    const dx = (x - c.x) / c.rx, dy = (y - c.y) / c.ry;
+    if (dx * dx + dy * dy <= 1) return s;
+  }
+  return null;
+}
+
 function inHead([x, y]) {
   const dx = (x - HEAD.x) / HEAD.rx, dy = (y - HEAD.y) / HEAD.ry;
   return dx * dx + dy * dy <= 1;
@@ -190,10 +254,23 @@ function setGazeFrom(rig) {
 }
 
 stage.addEventListener("pointerdown", (e) => {
-  if (mode !== "lobby" || introT < ZOOM_SEC || drag || pat.active) return;
+  if (mode !== "lobby" || introT < ZOOM_SEC || drag || pat.active || poke.pressed) return;
   stage.setPointerCapture(e.pointerId);
+  ripples.push({ ...stagePoint(e), t: performance.now() });
   const rig = player.toRig(e.clientX, e.clientY);
-  if (inHead(rig)) {
+  const cheek = POKE_ENABLED ? inCheek(rig) : null;
+  if (cheek) {
+    poke.taps = time - poke.lastTap <= POKE_TAP_GAP ? poke.taps + 1 : 1;
+    poke.lastTap = time;
+    // 表情が戻りかけていたら新しい表情を選ぶ（連打中は同じ表情のまま）。同じものが続かないようにする
+    if (poke.expr < 0.3) {
+      const next = Object.keys(POKE_VARIANTS).filter((k) => k !== poke.variant);
+      poke.variant = next[Math.floor(Math.random() * next.length)];
+    }
+    poke.level = poke.taps >= POKE_TAPS_GYA ? 2 : 1;
+    poke.id = e.pointerId; poke.side = cheek; poke.pressed = true; poke.pressT = time;
+    gaze.tx = gaze.ty = 0;
+  } else if (inHead(rig)) {
     pat.active = true; pat.id = e.pointerId; pat.px = pat.lastX = rig[0];
   } else {
     const s = stagePoint(e);
@@ -212,6 +289,10 @@ stage.addEventListener("pointermove", (e) => {
 });
 
 function release(e) {
+  if (poke.pressed && e.pointerId === poke.id) {
+    poke.pressed = false;
+    poke.until = time + POKE_REACT_SEC + (poke.level === 2 ? 0.4 : 0);
+  }
   if (pat.active && e.pointerId === pat.id) pat.active = false;
   if (drag && e.pointerId === drag.id) {
     fading.push(...drag.trail);
@@ -226,6 +307,9 @@ stage.addEventListener("pointercancel", release);
 const ctx = fx.getContext("2d");
 let fading = [];               // 指を離した後に消えていく線の点
 const TRAIL_LIFE = 380;        // ms
+// タップの水色の波紋（線より控えめ）
+let ripples = [];              // { x, y, t }
+const RIPPLE_LIFE = 520;       // ms
 
 const motes = Array.from({ length: 18 }, (_, i) => {
   const ang = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 11;
@@ -251,6 +335,21 @@ function drawTrail(points, now, w) {
     ctx.strokeStyle = `rgba(215,240,255,${0.95 * k})`;
     ctx.lineWidth = w * 0.006 * (0.4 + 0.6 * k);
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+  }
+}
+
+function drawRipples(now, w) {
+  for (const r of ripples) {
+    const u = (now - r.t) / RIPPLE_LIFE;            // 0→1
+    const grow = 1 - (1 - u) ** 3;                   // 早く広がって止まる
+    const k = 1 - smooth(u);
+    const rad = w * (0.008 + 0.03 * grow);
+    ctx.strokeStyle = `rgba(90,185,255,${0.22 * k})`;
+    ctx.lineWidth = w * 0.009 * k;
+    ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = `rgba(200,236,255,${0.55 * k})`;
+    ctx.lineWidth = w * 0.0022;
+    ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.stroke();
   }
 }
 
@@ -295,6 +394,8 @@ function fxFrame(now) {
     }
     fading = fading.filter((p) => now - p.t < TRAIL_LIFE);
     drawTrail(fading, now, w);
+    ripples = ripples.filter((r) => now - r.t < RIPPLE_LIFE);
+    drawRipples(now, w);
   }
   requestAnimationFrame(fxFrame);
 }
