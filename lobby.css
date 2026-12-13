@@ -1,0 +1,30 @@
+/* シュロ メモリアルロビー  Version: v1.0.1 (v1.0.1: クレジットへの小さなリンク) */
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; user-select: none; -webkit-user-select: none; }
+
+/* 4:3 (1080x810) のステージを画面に収める */
+#stage { position: absolute; left: 50%; top: 50%; width: min(100vw, 133.333vh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%); overflow: hidden; touch-action: none; background: #000; }
+#world { position: absolute; inset: 0; transform-origin: 0 0; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* リグのキャンバスは 2336x1912（上に 160px のヘイロー用余白）。余白分だけ上へはみ出させて切る */
+#live2d { position: absolute; left: 0; width: 100%; height: calc(100% * 1912 / 1752); top: calc(-100% * 160 / 1752); }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+
+#cutin { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: none; }
+#skip { position: fixed; right: 18px; bottom: 18px; padding: 8px 16px; border: 1px solid rgba(255,255,255,.5); border-radius: 18px; background: rgba(0,0,0,.35); color: #fff; font-size: 14px; cursor: pointer; }
+
+#menu { position: fixed; right: 14px; top: 14px; display: flex; gap: 8px; opacity: .55; transition: opacity .2s; }
+#menu:hover { opacity: 1; }
+#menu button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.6); background: rgba(20,40,70,.45); color: #fff; font-size: 17px; cursor: pointer; }
+#menu button.off { opacity: .45; text-decoration: line-through; }
+
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(ellipse at center, #1b2c48 0%, #070b14 75%); color: #fff; cursor: pointer; transition: opacity .5s; }
+#start .title { font-size: 15px; letter-spacing: .5em; color: #8fd0ff; }
+#start .name { font-size: 40px; font-weight: 700; letter-spacing: .3em; text-shadow: 0 0 18px rgba(120,200,255,.6); }
+#start #status { margin-top: 26px; font-size: 14px; letter-spacing: .2em; color: #cfe8ff; animation: blink 1.6s ease-in-out infinite; }
+#start.error #status { color: #ff8a8a; animation: none; }
+@keyframes blink { 50% { opacity: .35; } }
+
+/* クレジットへのリンク（開始画面とロビーで左下に小さく。カットイン中は JS で隠す） */
+#credits { position: fixed; left: 12px; bottom: 10px; z-index: 5; padding: 3px 8px; border-radius: 10px; background: rgba(7,11,20,.35); color: #cfe8ff; font-size: 11px; letter-spacing: .1em; text-decoration: none; opacity: .5; transition: opacity .2s; }
+#credits:hover, #credits:focus-visible { opacity: 1; text-decoration: underline; }

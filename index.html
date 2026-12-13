@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>シュロ メモリアルロビー</title>
+<!-- Version: v1.0.3 -->
+<link rel="stylesheet" href="lobby.css">
+</head>
+<body>
+<div id="stage">
+  <div id="world">
+    <video id="bg" src="lobby_bg.mp4" muted loop playsinline preload="auto"></video>
+    <canvas id="live2d"></canvas>
+    <canvas id="fx"></canvas>
+  </div>
+  <div id="flash"></div>
+</div>
+
+<video id="cutin" src="cutin.mp4" playsinline preload="auto"></video>
+<button id="skip" hidden>スキップ ▶▶</button>
+
+<div id="menu" hidden>
+  <button id="replay" title="カットインをもう一度">↺</button>
+  <button id="haori" title="羽織を脱ぐ">羽</button>
+  <button id="mute" title="BGM">♪</button>
+</div>
+
+<div id="start">
+  <div class="title">メモリアルロビー</div>
+  <div class="name">シュロ</div>
+  <div id="status">読み込み中…</div>
+</div>
+<a id="credits" href="credits.html" target="_blank" rel="noopener">クレジット</a>
+
+<audio id="bgm" src="bgm.m4a" loop preload="auto"></audio>
+<script type="module" src="lobby.js"></script>
+</body>
+</html>

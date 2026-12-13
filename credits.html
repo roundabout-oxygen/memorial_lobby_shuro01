@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クレジット - シュロ メモリアルロビー</title>
+<!-- Version: v1.1.1 (make_publish.py が生成) -->
+<style>
+  html, body { margin: 0; min-height: 100%; background: radial-gradient(ellipse at top, #1b2c48 0%, #070b14 70%) fixed #070b14;
+    color: #e6f2ff; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; line-height: 1.8; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 22px; letter-spacing: .3em; color: #fff; text-shadow: 0 0 18px rgba(120,200,255,.6); margin: 0 0 4px; }
+  .sub { font-size: 13px; letter-spacing: .4em; color: #8fd0ff; margin-bottom: 28px; }
+  h2 { font-size: 15px; color: #8fd0ff; letter-spacing: .15em; border-bottom: 1px solid rgba(143,208,255,.3); padding-bottom: 4px; margin-top: 32px; }
+  p, li { font-size: 14px; }
+  ul { padding-left: 1.3em; }
+  a { color: #9fd6ff; } a:hover { color: #fff; }
+  code { background: rgba(20,40,70,.6); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .note { background: rgba(20,40,70,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 12px 16px; }
+  .todo { color: #ffb36b; font-weight: 700; }
+  .back { display: inline-block; margin-top: 36px; padding: 6px 16px; border: 1px solid rgba(255,255,255,.5); border-radius: 18px;
+    background: rgba(20,40,70,.45); color: #fff; text-decoration: none; font-size: 13px; }
+  footer { margin-top: 40px; font-size: 12px; color: #7f97b3; }
+</style>
+</head>
+<body>
+<main>
+<h1>クレジット</h1>
+<div class="sub">シュロ メモリアルロビー</div>
+
+<div class="note">
+<p>このページは『ブルーアーカイブ』の<strong>非公式・非営利のファン作品</strong>です。
+Yostar / NEXON Games をはじめとする公式・権利者とは一切関係がありません。</p>
+</div>
+
+<h2>原作・キャラクター</h2>
+<p>『ブルーアーカイブ』（Blue Archive）および登場キャラクター「シュロ」に関する権利は、それぞれの権利者（Yostar / NEXON Games）に帰属します。
+BGM にゲームの公式楽曲を使用しています（下記）。それ以外の公式素材（画像・動画など）は含みません。</p>
+
+<h2>イラスト・映像</h2>
+<ul>
+<li>キャラクターイラスト：作者が Google Gemini で生成（AI 生成）</li>
+<li>カットイン動画の画像：作者が Google Flow で生成（AI 生成）</li>
+</ul>
+
+<h2>Live2D 風アニメーションのランタイム</h2>
+<p>キャラクターの表示には <strong>PSD2Live</strong>（バージョン 3.9.1）が書き出したブラウザ用ランタイム
+<code>p2l.js</code> / <code>p2l_runtime.wasm</code> とモデルデータ <code>shuro02.p2lrt</code> を使用しています。</p>
+<ul>
+<li>PSD2Live は <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License v3</a> で公開されています。
+ライセンス全文は同梱の <a href="LICENSE">LICENSE</a> を参照してください。</li>
+<li>PSD2Live のソースコード：<a href="https://github.com/tsunehimatoi/psd2live">https://github.com/tsunehimatoi/psd2live</a>（リリース一覧：<a href="https://github.com/tsunehimatoi/psd2live/releases">https://github.com/tsunehimatoi/psd2live/releases</a>）</li>
+<li>PSD2Live は Umamo（Alexia E. Smith and contributors、GNU GPL v3）の一部を組み込んでいます。Umamo のソース：本作で使っている該当部分のソースは、上記の PSD2Live のソースコードに含まれています</li>
+<li><code>p2l.js</code> と <code>p2l_runtime.wasm</code> は PSD2Live 3.9.1 が出力したものを<strong>改変せず</strong>にそのまま使用しています。</li>
+<li>ページ側のスクリプト（<code>lobby.js</code>）は、羽織をフェードさせるためにランタイムの呼び出し 1 つ（メッシュの不透明度の取得）を
+<code>p2l.js</code> の外側から上書きしています。</li>
+</ul>
+
+<h2>BGM</h2>
+<ul>
+<li>『ブルーアーカイブ』オリジナル・サウンドトラックより「Someday, Sometime」（OST 67） &copy; NEXON Games Co., Ltd. / Yostar, Inc.</li>
+<li>楽曲の権利は権利者に帰属します。権利者からご連絡があった場合は速やかに差し替え・削除します。</li>
+</ul>
+
+
+<a class="back" href="index.html">ロビーへ戻る</a>
+<footer>非公式ファン作品 / 非営利</footer>
+</main>
+</body>
+</html>
