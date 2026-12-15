@@ -1,10 +1,10 @@
 // シュロ メモリアルロビー（Web 版）
-// Version: v1.1.1 (v1.1.1: タップで水色の波紋。つつきの表情は A＞＜・Cむくれ・Dむー からランダム、「ぎゃっ」は長押しではなく 5 回以上の連打で / v1.1.0: ほっぺをつつくとへこんで「＞＜」、連打・長押しで「ぎゃっ」。POKE_ENABLED=false で外せる / v1.0.3: bgm.m4a が無い・再生できない場合も流れを止めない（play() の失敗を握りつぶす）、クレジットへのリンクの表示切り替え / v1.0.2: BGM 音量 60%、羽織の表示切り替え（フェード・選択を保存） / v1.0.1: v1.0.1: 動きの量を待機モーションの範囲内に抑える。目線は自前で駆動し顔の振れを小さく、撫での体の揺れを減らす)
+// Version: v1.2.0 (v1.2.0: ヘイローの輪と雲 3 つを別々の周期で動かす（ParamHaloCloud1〜3。モデル側に無ければ何も起きない） / v1.1.1: タップで水色の波紋。つつきの表情は A＞＜・Cむくれ・Dむー からランダム、「ぎゃっ」は長押しではなく 5 回以上の連打で / v1.1.0: ほっぺをつつくとへこんで「＞＜」、連打・長押しで「ぎゃっ」。POKE_ENABLED=false で外せる / v1.0.3: bgm.m4a が無い・再生できない場合も流れを止めない（play() の失敗を握りつぶす）、クレジットへのリンクの表示切り替え / v1.0.2: BGM 音量 60%、羽織の表示切り替え（フェード・選択を保存） / v1.0.1: v1.0.1: 動きの量を待機モーションの範囲内に抑える。目線は自前で駆動し顔の振れを小さく、撫での体の揺れを減らす)
 // カットイン動画 → ロビー（85%→100% ズームアウト）。頭を撫でると目を閉じて顔が揺れ、
 // それ以外をドラッグすると青い線が出て目線が指を追う。
 import { P2LPlayer } from "./p2l.js";
 
-const VERSION = "v1.1.1";
+const VERSION = "v1.2.0";
 const BGM_VOLUME = 0.6;                // BGM（カットイン動画の音も）の音量
 const HAORI_MESHES = ["ArtMeshTopwear", "ArtMeshTopwear3"];  // 羽織・手前 / 羽織・後ろ
 const HAORI_FADE = 0.35;               // 羽織の出し入れの秒数
@@ -34,6 +34,12 @@ const CHEEKS = {
 const LOBBY_ZOOM = 1 / 0.85, ZOOM_SEC = 1.3, LOBBY_FACE = [0.55, 0.40];
 const BGM_AFTER_CUTIN = 10.8;                         // カットイン動画の長さ＝BGM の続きの位置
 const HALO_PERIOD = 7.5;
+// 雲はそれぞれ周期と位相をずらしてふわふわ（輪とは別に動く）
+const HALO_CLOUDS = [
+  { id: "ParamHaloCloud1", period: 9.7, phase: 0.8 },
+  { id: "ParamHaloCloud2", period: 6.3, phase: 2.3 },
+  { id: "ParamHaloCloud3", period: 8.1, phase: 4.1 },
+];
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), world = $("world"), fx = $("fx"), flash = $("flash");
@@ -139,6 +145,11 @@ function drive(dt) {
 
   // 待機モーション（ロビー動画と同じ周期のヘイロー浮遊など）
   p.setParameter("ParamHaloFloat", Math.sin((2 * Math.PI * time) / HALO_PERIOD));
+  for (const c of HALO_CLOUDS) {
+    // 2 つの周期を重ねて単調な往復に見えないようにする
+    const u = (2 * Math.PI * time) / c.period + c.phase;
+    p.setParameter(c.id, clamp(0.8 * Math.sin(u) + 0.2 * Math.sin(2.3 * u + 1.1), -1, 1));
+  }
   p.setParameter("ParamAhogeSwing", 0.45 * Math.sin((2 * Math.PI * time) / 2.9));
   p.setParameter("ParamArmBreath", 0.5 + 0.5 * Math.sin((2 * Math.PI * time) / 4.2));
   p.setParameter("ParamBodyAngleZ", 1.2 * Math.sin((2 * Math.PI * time) / 9.0));
